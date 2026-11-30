@@ -1,0 +1,26 @@
+{
+  "engine": "Kokoro-82M (Apache-2.0)",
+  "sampleText": "Hello! This is my voice. I can narrate stories, read the news, and bring your ideas to life.",
+  "voices": [
+    { "id": "af_heart",    "name": "Heart",    "gender": "F", "accent": "US", "tone": "Warm Storyteller",       "use": "Audiobooks, stories",        "tags": ["warm", "story"] },
+    { "id": "af_bella",    "name": "Bella",    "gender": "F", "accent": "US", "tone": "Friendly Assistant",     "use": "Support, IVR, apps",         "tags": ["friendly", "assistant"] },
+    { "id": "af_nicole",   "name": "Nicole",   "gender": "F", "accent": "US", "tone": "Calm & Soft",            "use": "Meditation, sleep, ASMR",    "tags": ["calm", "soft"] },
+    { "id": "af_aoede",    "name": "Aoede",    "gender": "F", "accent": "US", "tone": "Gentle Teacher",         "use": "E-learning, kids",           "tags": ["teacher", "gentle"] },
+    { "id": "af_kore",     "name": "Kore",     "gender": "F", "accent": "US", "tone": "Professional Explainer", "use": "Tutorials, corporate",       "tags": ["pro", "explainer"] },
+    { "id": "af_sarah",    "name": "Sarah",    "gender": "F", "accent": "US", "tone": "Cheerful Host",          "use": "Podcasts, radio",            "tags": ["cheerful", "host"] },
+    { "id": "af_nova",     "name": "Nova",     "gender": "F", "accent": "US", "tone": "Energetic Promo",        "use": "Ads, reels, sales",          "tags": ["energetic", "ad"] },
+    { "id": "af_sky",      "name": "Sky",      "gender": "F", "accent": "US", "tone": "Youthful Casual",        "use": "Vlogs, social media",        "tags": ["casual", "youth"] },
+    { "id": "bf_emma",     "name": "Emma",     "gender": "F", "accent": "UK", "tone": "News Anchor",            "use": "News, formal reading",       "tags": ["news", "formal"] },
+    { "id": "bf_isabella", "name": "Isabella", "gender": "F", "accent": "UK", "tone": "Elegant Narrator",       "use": "Documentary, luxury ads",    "tags": ["elegant", "narrator"] },
+    { "id": "am_michael",  "name": "Michael",  "gender": "M", "accent": "US", "tone": "Deep Narrator",          "use": "Audiobooks, long reads",     "tags": ["deep", "narrator"] },
+    { "id": "am_fenrir",   "name": "Fenrir",   "gender": "M", "accent": "US", "tone": "Documentary",            "use": "Documentaries, explainers",  "tags": ["serious", "documentary"] },
+    { "id": "am_puck",     "name": "Puck",     "gender": "M", "accent": "US", "tone": "Playful & Hype",         "use": "Games, shorts, comedy",      "tags": ["playful", "hype"] },
+    { "id": "am_adam",     "name": "Adam",     "gender": "M", "accent": "US", "tone": "Motivational Speaker",   "use": "Coaching, success videos",   "tags": ["motivational", "strong"] },
+    { "id": "am_echo",     "name": "Echo",     "gender": "M", "accent": "US", "tone": "Casual Vlogger",         "use": "YouTube, vlogs",             "tags": ["casual", "vlog"] },
+    { "id": "am_eric",     "name": "Eric",     "gender": "M", "accent": "US", "tone": "Professional Explainer", "use": "Product demos, tutorials",   "tags": ["pro", "explainer"] },
+    { "id": "am_liam",     "name": "Liam",     "gender": "M", "accent": "US", "tone": "Friendly Guide",         "use": "Onboarding, app guides",     "tags": ["friendly", "guide"] },
+    { "id": "am_onyx",     "name": "Onyx",     "gender": "M", "accent": "US", "tone": "Deep Cinematic",         "use": "Trailers, dramatic reads",   "tags": ["deep", "cinematic"] },
+    { "id": "bm_george",   "name": "George",   "gender": "M", "accent": "UK", "tone": "Classic Storyteller",    "use": "Audiobooks, history",        "tags": ["classic", "story"] },
+    { "id": "bm_lewis",    "name": "Lewis",    "gender": "M", "accent": "UK", "tone": "Formal Newsreader",      "use": "News, announcements",        "tags": ["news", "formal"] }
+  ]
+}
