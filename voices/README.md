@@ -5,11 +5,11 @@
 Engine: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0). Text never leaves your device.
 
 ## Web page
-Static files, no build step. Serve the folder (needed to load `voices.json`):
+The site lives in `docs/` (static files, no build step). Serve it locally (needed to load `voices.json`):
 
-    cd voices && python3 -m http.server 8000     # open http://localhost:8000
+    cd docs && python3 -m http.server 8000     # open http://localhost:8000
 
-Works on GitHub Pages / any static host. HD voices run in the browser (WASM, ~90 MB model cached after first use).
+**GitHub Pages:** Settings → Pages → Source: *Deploy from a branch* → branch + folder `/docs`. HD voices run in the browser (WASM, ~90 MB model cached after first use).
 "Instant" mode uses your device's built-in voices (good for Hindi).
 
 ## Terminal / Claude / workflows
@@ -21,8 +21,8 @@ Works on GitHub Pages / any static host. HD voices run in the browser (WASM, ~90
 Behind a proxy: run with `NODE_USE_ENV_PROXY=1` (Node ≥ 22.21).
 
 ## Files
-- `voices.json` – the 20 voices (single source of truth for web + CLI)
-- `samples/` – pre-rendered 6s previews (mp3)
+- `docs/voices.json` – the 20 voices (single source of truth for web + CLI)
+- `docs/samples/` – pre-rendered 6s previews (mp3)
 - `cli/dhun-tts.mjs` – CLI + HTTP API
 
 License: Apache-2.0.

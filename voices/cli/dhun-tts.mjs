@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const catalog = JSON.parse(readFileSync(join(here, "..", "voices.json"), "utf8"));
+const catalog = JSON.parse(readFileSync(join(here, "..", "..", "docs", "voices.json"), "utf8"));
 const ids = new Set(catalog.voices.map((v) => v.id));
 
 const args = process.argv.slice(2);
