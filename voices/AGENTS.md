@@ -50,3 +50,12 @@ On a fresh Ubuntu VPS, as root:
 `DOMAIN` must already have an A record pointing at the VPS (gives automatic HTTPS). `BRANCH=<name>` deploys another branch.
 It installs Node, ffmpeg, espeak-ng, runs the API as a systemd service on 127.0.0.1 behind Caddy, opens only ports 22/80/443,
 and prints the base URL and a generated API key. Update later by re-running the same command.
+
+## Adding voice-over to an existing Shorts pipeline
+`voices/agents/add_voiceover.py` (stdlib + ffmpeg) takes the renderer's `script.json` and the rendered MP4 and
+writes a new MP4 with narration. Set `DHUN_API_KEY` (and optionally `DHUN_API_URL`, `DHUN_VOICE`), then:
+
+    python3 add_voiceover.py script.json short.mp4 short_vo.mp4 --voice hm_omega
+
+Put a `"voiceover"` field in script.json written in Devanagari Hindi (English terms too: एनबीएफसी, एमएसएमई) for Hindi voices.
+If narration would exceed 58 s it is sped up once automatically; if the video is shorter than the narration its last frame is held.
