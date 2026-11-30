@@ -139,7 +139,7 @@ function selectVoice(id) {
   $("#pickName").textContent = v.name;
   $("#pickTone").textContent = `${v.tone} · ${v.gender === "F" ? "Female" : "Male"} · ${v.accent === "HI" ? "Hindi" : v.accent}`;
   $("#pickAvatar").replaceWith(Object.assign(avatar(v), { id: "pickAvatar" }));
-  safe(() => localStorage.setItem("dhun.voice", v.id));
+  safe(() => { localStorage.setItem("dhun.voice", v.id); localStorage.setItem(`dhun.voice.${v.lang}`, v.id); });
   renderCode();
 }
 function renderPicker() {
@@ -169,6 +169,29 @@ document.querySelectorAll("[data-engine]").forEach((b) => (b.onclick = () => {
   setStatus(state.engine === "hd" ? "First HD run downloads a ~90 MB model once, then it works offline." : "Instant mode uses your device's built-in voices.");
 }));
 
+/* auto voice: pick a Hindi or English voice from the script language */
+const autoBox = $("#autoVoice");
+autoBox.checked = safe(() => localStorage.getItem("dhun.auto")) !== "0";
+autoBox.addEventListener("change", () => { safe(() => localStorage.setItem("dhun.auto", autoBox.checked ? "1" : "0")); autoPick(); });
+const DEVANAGARI = /[\u0900-\u097F]/g;
+function scriptLang(t) {
+  const hi = (t.match(DEVANAGARI) || []).length;
+  const letters = (t.match(/\p{L}/gu) || []).length;
+  if (!letters) return null;
+  return hi / letters > 0.3 ? "hi" : "en";
+}
+function autoPick() {
+  if (!autoBox.checked || !state.voices.length) return;
+  const lang = scriptLang(text.value);
+  if (!lang || lang === state.voice.lang) return;
+  const remembered = safe(() => localStorage.getItem(`dhun.voice.${lang}`));
+  const next = state.voices.find((v) => v.id === remembered && v.lang === lang) || state.voices.find((v) => v.lang === lang);
+  if (!next) return;
+  selectVoice(next.id);
+  setStatus(lang === "hi" ? `Auto: Hindi text detected → ${next.name} (${next.tone}).` : `Auto: English text detected → ${next.name} (${next.tone}).`);
+}
+text.addEventListener("input", autoPick);
+
 /* system (browser) voices – instant + Hindi */
 const LANGS = [["hi", "Hindi – हिन्दी"], ["en-IN", "English (India)"], ["en-US", "English (US)"], ["en-GB", "English (UK)"], ["bn", "Bengali"], ["ta", "Tamil"], ["te", "Telugu"], ["mr", "Marathi"], ["gu", "Gujarati"], ["ur", "Urdu"], ["es", "Spanish"], ["fr", "French"], ["de", "German"]];
 function fillSysVoices() {
@@ -182,16 +205,16 @@ $("#lang").addEventListener("change", fillSysVoices);
 safe(() => { speechSynthesis.onvoiceschanged = fillSysVoices; });
 fillSysVoices();
 
-function speakSystem() {
+function speakSystem(hint = "") {
   if (!("speechSynthesis" in window)) return setStatus("This browser has no built-in speech. Use the HD voice.");
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.value.trim());
   const v = speechSynthesis.getVoices().find((x) => x.voiceURI === $("#sysVoice").value);
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = $("#lang").value;
   u.rate = Number($("#speed").value);
-  u.onstart = () => setStatus("Speaking…");
-  u.onend = () => setStatus("Done.");
-  u.onerror = () => setStatus("Could not speak. Try another voice or language.");
+  u.onstart = () => setStatus(("Speaking… " + hint).trim());
+  u.onend = () => setStatus(("Done. " + hint).trim());
+  u.onerror = () => setStatus(("Could not speak with a device voice. " + hint).trim());
   speechSynthesis.speak(u);
 }
 
@@ -281,9 +304,15 @@ $("#gen").addEventListener("click", async () => {
   try { await generateHD(); }
   catch (e) {
     console.error(e);
-    setStatus(e.message === "local"
-      ? "Hindi HD needs the local server: run `node voices/cli/dhun-tts.mjs --serve` (see “Use it anywhere”). Or switch to Instant mode for Hindi right now."
-      : "HD voice failed to load (needs internet once). You can use Instant mode meanwhile.");
+    if (e.message === "local") {
+      // Auto fallback: speak Hindi with the device's built-in voice so the user is never stuck.
+      $("#lang").value = "hi"; fillSysVoices();
+      const hint = "(Hindi HD server isn't running, so the device voice is used and can't be downloaded. For HD + download run: node voices/cli/dhun-tts.mjs --serve)";
+      setStatus("Using your device's Hindi voice… " + hint);
+      speakSystem(hint);
+    } else {
+      setStatus("HD voice failed to load (needs internet once). You can use Instant mode meanwhile.");
+    }
   }
   finally { btn.disabled = false; $(".spin", btn).hidden = true; $("#genLabel").textContent = "Generate speech"; setProgress(null); }
 });

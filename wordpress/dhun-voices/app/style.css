@@ -171,3 +171,4 @@ input[type=range]{width:100%;accent-color:var(--a);height:24px;cursor:pointer}
   *,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}
 }
 .credit{font-size:.95rem;margin-bottom:10px;color:var(--ink)}.credit b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auto{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;cursor:pointer;line-height:1.35}.auto input{margin-top:3px;accent-color:var(--a);width:16px;height:16px;flex:none}.auto small{display:block}
