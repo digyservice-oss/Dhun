@@ -19,3 +19,16 @@ add_shortcode( 'dhun_voices', function ( $atts ) {
 	return '<iframe src="' . $url . '" title="Dhun Voices" loading="lazy" allow="autoplay" '
 		. 'style="width:100%;height:' . $h . 'px;border:0;border-radius:16px;background:#07060d"></iframe>';
 } );
+
+// On activation, create a "Voices" page with the shortcode (once).
+register_activation_hook( __FILE__, function () {
+	if ( get_option( 'dhun_voices_page_id' ) ) { return; }
+	$id = wp_insert_post( array(
+		'post_title'   => 'Voices',
+		'post_name'    => 'voices',
+		'post_content' => '[dhun_voices]',
+		'post_status'  => 'publish',
+		'post_type'    => 'page',
+	) );
+	if ( $id && ! is_wp_error( $id ) ) { update_option( 'dhun_voices_page_id', $id ); }
+} );
