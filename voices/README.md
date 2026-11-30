@@ -1,4 +1,4 @@
-# Dhun Voices
+# Zapplink Voices
 
 24 handpicked (20 English + 4 Hindi), **free & open-source** text-to-speech voices in different tones
 (narrator, news, calm, motivational, cinematic…). Web page + CLI + local HTTP API.

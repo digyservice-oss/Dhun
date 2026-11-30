@@ -1,4 +1,4 @@
-// Dhun Voices – 20 free open-source TTS voices. Engine: Kokoro-82M via kokoro-js (runs in the browser).
+// Zapplink Voices – 20 free open-source TTS voices. Engine: Kokoro-82M via kokoro-js (runs in the browser).
 const KOKORO_CDN = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
 const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const $ = (s, r = document) => r.querySelector(s);
@@ -238,7 +238,7 @@ function toWav(float32, rate) {
   return new Blob([buf], { type: "audio/wav" });
 }
 async function generateHindi() {
-  setStatus("Hindi HD runs on your local Dhun server (node dhun-tts.mjs --serve)…");
+  setStatus("Hindi HD runs on your local Zapplink Voices server (node dhun-tts.mjs --serve)…");
   let res;
   try {
     res = await fetch(`${LOCAL_API}/tts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.value, voice: state.voice.id, speed: Number($("#speed").value) }) });
@@ -295,7 +295,7 @@ const TABS = {
     code: (v) => `git clone https://github.com/digyservice-oss/Dhun && cd Dhun/voices/cli
 npm install
 
-node dhun-tts.mjs "Hello from Dhun" --voice ${v} -o hello.wav
+node dhun-tts.mjs "Hello from Zapplink" --voice ${v} -o hello.wav
 node dhun-tts.mjs --list                       # all 20 voices
 node dhun-tts.mjs "नमस्ते दोस्तों" --voice hf_alpha -o hindi.wav   # Hindi
 echo "read this aloud" | node dhun-tts.mjs --voice ${v}`,
@@ -306,7 +306,7 @@ echo "read this aloud" | node dhun-tts.mjs --voice ${v}`,
 
 curl -X POST http://localhost:8787/tts \\
   -H "content-type: application/json" \\
-  -d '{"text":"Hello from Dhun","voice":"${v}","speed":1}' \\
+  -d '{"text":"Hello from Zapplink","voice":"${v}","speed":1}' \\
   --output hello.wav
 
 curl http://localhost:8787/voices              # list voices as JSON`,
@@ -336,7 +336,7 @@ Or "Execute Command" node:
     code: (v) => `<script type="module">
 import { KokoroTTS } from "${KOKORO_CDN}";
 const tts = await KokoroTTS.from_pretrained("${MODEL_ID}", { dtype: "q8", device: "wasm" });
-const audio = await tts.generate("Hello from Dhun", { voice: "${v}" });
+const audio = await tts.generate("Hello from Zapplink", { voice: "${v}" });
 new Audio(URL.createObjectURL(audio.toBlob())).play();
 </script>`,
   },
