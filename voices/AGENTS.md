@@ -41,3 +41,12 @@ Agents that can run shell commands can also skip the server:
   server on a VPS (Hostinger VPS is fine; shared WordPress hosting cannot run Node) and use its HTTPS address.
 
 Licence: Kokoro-82M, Apache-2.0 (commercial use allowed).
+
+## VPS (cloud agents)
+On a fresh Ubuntu VPS, as root:
+
+    curl -fsSL https://raw.githubusercontent.com/digyservice-oss/Dhun/main/voices/deploy/vps-setup.sh | DOMAIN=voice.yourdomain.com bash
+
+`DOMAIN` must already have an A record pointing at the VPS (gives automatic HTTPS). `BRANCH=<name>` deploys another branch.
+It installs Node, ffmpeg, espeak-ng, runs the API as a systemd service on 127.0.0.1 behind Caddy, opens only ports 22/80/443,
+and prints the base URL and a generated API key. Update later by re-running the same command.
