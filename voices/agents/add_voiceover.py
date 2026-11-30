@@ -12,7 +12,7 @@ Env: DHUN_API_KEY (required), DHUN_API_URL (default https://voice.zapplink.in), 
 Result: short_vo.mp4 = the original video + narration (video is extended/frozen if narration is longer,
 narration is sped up automatically if it would exceed --max-seconds, default 58 for Shorts).
 """
-import argparse, json, os, subprocess, sys, tempfile, urllib.request, urllib.error
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, urllib.request, urllib.error
 
 def narration(script):
     if script.get("voiceover"):
@@ -34,10 +34,27 @@ def tts(text, voice, speed, url, key):
     except urllib.error.HTTPError as e:
         sys.exit(f"voice API error {e.code}: {e.read()[:200]!r}")
 
+def ffmpeg_bin():
+    """ffmpeg from PATH, else the one bundled with `pip install imageio-ffmpeg` (sandboxes often lack ffprobe)."""
+    exe = os.environ.get("FFMPEG") or shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        sys.exit("ffmpeg not found: run `pip install imageio-ffmpeg` or install ffmpeg")
+
+FF = None
+
 def duration(path):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
-                         capture_output=True, text=True, check=True).stdout.strip()
-    return float(out)
+    """Duration in seconds, parsed from `ffmpeg -i` (works without ffprobe)."""
+    r = subprocess.run([FF, "-i", path], capture_output=True, text=True)
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", r.stderr)
+    if not m:
+        sys.exit(f"cannot read duration of {path}")
+    h, mi, se = m.groups()
+    return int(h) * 3600 + int(mi) * 60 + float(se)
 
 def main():
     ap = argparse.ArgumentParser()
@@ -45,6 +62,8 @@ def main():
     ap.add_argument("--voice", default=os.environ.get("DHUN_VOICE", "hm_omega"))
     ap.add_argument("--max-seconds", type=float, default=58.0)
     a = ap.parse_args()
+    global FF
+    FF = ffmpeg_bin()
     key = os.environ.get("DHUN_API_KEY") or sys.exit("set DHUN_API_KEY")
     url = os.environ.get("DHUN_API_URL", "https://voice.zapplink.in")
     text = narration(json.load(open(a.script, encoding="utf-8")))
@@ -64,7 +83,7 @@ def main():
         # keep video length >= audio length (freeze last frame), pad audio with silence if shorter
         extra = max(0.0, d - vd + 0.3)
         vf = f"tpad=stop_mode=clone:stop_duration={extra:.2f}" if extra > 0 else "null"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.video, "-i", mp3,
+        subprocess.run([FF, "-y", "-loglevel", "error", "-i", a.video, "-i", mp3,
                         "-filter_complex", f"[0:v]{vf}[v];[1:a]apad[a]", "-map", "[v]", "-map", "[a]",
                         "-t", f"{max(vd, d + 0.3):.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", a.out], check=True)
