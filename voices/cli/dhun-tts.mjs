@@ -7,7 +7,7 @@
 //   echo "text from stdin" | node dhun-tts.mjs --voice af_heart -o out.wav
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -114,29 +114,87 @@ async function speak(text, voice = "af_heart", speed = 1) {
 
 if (has("--serve")) {
   const port = Number(flag("--port", 8787));
+  const host = flag("--host", "127.0.0.1"); // use --host 0.0.0.0 only behind a firewall + DHUN_API_KEY
+  const apiKey = process.env.DHUN_API_KEY || "";
+  const voiceMap = (() => { try { return JSON.parse(readFileSync(join(here, "voice-map.json"), "utf8")); } catch { return {}; } })();
+  const defaults = { en: process.env.DHUN_DEFAULT_EN || "af_heart", hi: process.env.DHUN_DEFAULT_HI || "hf_beta" };
+  let queue = Promise.resolve(); // one synthesis at a time (CPU bound)
+
+  // Known id -> itself; id in voice-map.json -> mapped; otherwise pick by script (Devanagari = Hindi).
+  const resolveVoice = (requested, text, gender) => {
+    if (ids.has(requested)) return requested;
+    if (voiceMap[requested] && ids.has(voiceMap[requested])) return voiceMap[requested];
+    const hi = (text.match(/[\u0900-\u097F]/g) || []).length > 3;
+    const lang = hi ? "hi" : "en";
+    const g = /^(m|male)$/i.test(gender || "") ? "M" : /^(f|female)$/i.test(gender || "") ? "F" : null;
+    const pick = g && catalog.voices.find((v) => v.lang === lang && v.gender === g);
+    return pick ? pick.id : defaults[lang];
+  };
+  const toMp3 = (wav) => new Promise((resolve) => {
+    let ff;
+    try { ff = spawn("ffmpeg", ["-loglevel", "error", "-i", "pipe:0", "-f", "mp3", "-b:a", "128k", "pipe:1"]); } catch { return resolve(null); }
+    const out = [];
+    ff.stdout.on("data", (d) => out.push(d));
+    ff.on("error", () => resolve(null));
+    ff.on("close", (code) => resolve(code === 0 && out.length ? Buffer.concat(out) : null));
+    ff.stdin.on("error", () => {});
+    ff.stdin.end(wav);
+  });
+  const readJson = async (req) => {
+    let body = "";
+    for await (const c of req) { body += c; if (body.length > 200_000) throw new Error("body too large"); }
+    return JSON.parse(body || "{}");
+  };
+  const send = (res, code, type, data) => { res.writeHead(code, { "content-type": type, "content-length": Buffer.byteLength(data) }); res.end(data); };
+  const sendJson = (res, code, obj) => send(res, code, "application/json", JSON.stringify(obj));
+  const synth = (text, voice, speed, wantMp3) => {
+    const job = queue.then(async () => {
+      const wav = await speak(text, voice, speed);
+      const mp3 = wantMp3 ? await toMp3(wav) : null;
+      return mp3 ? { buf: mp3, type: "audio/mpeg" } : { buf: wav, type: "audio/wav" };
+    });
+    queue = job.catch(() => {});
+    return job;
+  };
+
   createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "content-type");
+    res.setHeader("Access-Control-Allow-Headers", "content-type,xi-api-key,authorization");
     if (req.method === "OPTIONS") return res.writeHead(204).end();
-    if (req.method === "GET" && req.url === "/voices") {
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify(catalog.voices));
+    const url = new URL(req.url, "http://x");
+    if (url.pathname === "/health") return sendJson(res, 200, { ok: true });
+    if (apiKey) {
+      const given = req.headers["xi-api-key"] || (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+      if (given !== apiKey) return sendJson(res, 401, { error: "invalid or missing API key" });
     }
-    if (req.method === "POST" && req.url === "/tts") {
-      try {
-        let body = "";
-        for await (const c of req) body += c;
-        const { text, voice, speed } = JSON.parse(body || "{}");
-        const wav = await speak(text, voice, speed);
-        res.writeHead(200, { "content-type": "audio/wav", "content-length": wav.length });
-        return res.end(wav);
-      } catch (e) {
-        res.writeHead(400, { "content-type": "application/json" });
-        return res.end(JSON.stringify({ error: String(e.message || e) }));
+    try {
+      if (req.method === "GET" && url.pathname === "/voices") return sendJson(res, 200, catalog.voices);
+      if (req.method === "GET" && url.pathname === "/v1/voices") {
+        return sendJson(res, 200, { voices: catalog.voices.map((v) => ({
+          voice_id: v.id, name: v.name, category: "premade",
+          labels: { gender: v.gender === "F" ? "female" : "male", accent: v.accent, language: v.lang, description: v.tone, use_case: v.use },
+        })) });
       }
+      if (req.method === "POST" && url.pathname === "/tts") {
+        const { text, voice, speed, format } = await readJson(req);
+        const r = await synth(text || "", resolveVoice(voice, text || ""), speed, format === "mp3");
+        return send(res, 200, r.type, r.buf);
+      }
+      // Drop-in style route for agents/automations: POST /v1/text-to-speech/<voice_id>
+      const m = req.method === "POST" && url.pathname.match(/^\/v1\/text-to-speech\/([^/]+)$/);
+      if (m) {
+        const j = await readJson(req);
+        const text = j.text || "";
+        const voice = resolveVoice(decodeURIComponent(m[1]), text, url.searchParams.get("gender") || j.gender);
+        const r = await synth(text, voice, j.voice_settings?.speed ?? j.speed ?? 1, true);
+        res.setHeader("x-dhun-voice", voice);
+        return send(res, 200, r.type, r.buf);
+      }
+      sendJson(res, 404, { error: "POST /v1/text-to-speech/:voice | GET /v1/voices | POST /tts | GET /voices" });
+    } catch (e) {
+      sendJson(res, 400, { error: String(e.message || e) });
     }
-    res.writeHead(404).end("POST /tts  |  GET /voices");
-  }).listen(port, () => console.error(`Dhun Voices API on http://localhost:${port}  (POST /tts, GET /voices)`));
+  }).listen(port, host, () => console.error(`Dhun Voices API on http://${host}:${port}${apiKey ? " (API key required)" : ""}`));
 } else {
   let text = positional;
   if (!text && !process.stdin.isTTY) {
