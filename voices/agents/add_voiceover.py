@@ -4,11 +4,11 @@
   DHUN_API_KEY=... python3 add_voiceover.py script.json short.mp4 short_vo.mp4 [--voice hm_omega]
 
 script.json is the same file the renderer uses. For the narration it reads, in this order:
-  1. "voiceover"  (best: write it in Devanagari Hindi, or plain English for English voices)
+  1. "voiceover"  (best: plain English for English voices like af_sarah; Devanagari for Hindi voices)
   2. otherwise it is built from hook + each point (head + sub) + outro.
-Hindi voices need Devanagari text (Roman "Hinglish" is read badly); keep English terms in Devanagari too.
+English voices (e.g. af_sarah) read English text; Hindi voices need Devanagari text. Roman "Hinglish" is read badly by both.
 
-Env: DHUN_API_KEY (required), DHUN_API_URL (default https://voice.zapplink.in), DHUN_VOICE (default hm_omega)
+Env: DHUN_API_KEY (required), DHUN_API_URL (default https://voice.zapplink.in), DHUN_VOICE (default af_sarah)
 Result: short_vo.mp4 = the original video + narration (video is extended/frozen if narration is longer,
 narration is sped up automatically if it would exceed --max-seconds, default 58 for Shorts).
 """
@@ -25,9 +25,9 @@ def narration(script):
 
 def tts(text, voice, speed, url, key):
     req = urllib.request.Request(
-        f"{url.rstrip('/')}/v1/text-to-speech/{voice}",
-        data=json.dumps({"text": text, "voice_settings": {"speed": speed}}).encode("utf-8"),
-        headers={"content-type": "application/json", "xi-api-key": key}, method="POST")
+        f"{url.rstrip('/')}/tts",
+        data=json.dumps({"text": text, "voice": voice, "speed": speed, "format": "mp3"}).encode("utf-8"),
+        headers={"content-type": "application/json", "authorization": f"Bearer {key}"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=300) as r:
             return r.read()
@@ -59,7 +59,7 @@ def duration(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("script"); ap.add_argument("video"); ap.add_argument("out")
-    ap.add_argument("--voice", default=os.environ.get("DHUN_VOICE", "hm_omega"))
+    ap.add_argument("--voice", default=os.environ.get("DHUN_VOICE", "af_sarah"))
     ap.add_argument("--max-seconds", type=float, default=58.0)
     a = ap.parse_args()
     global FF

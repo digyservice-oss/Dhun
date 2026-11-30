@@ -65,6 +65,6 @@ for i in $(seq 1 60); do curl -fs "http://127.0.0.1:$PORT/health" >/dev/null && 
 echo
 echo "== Done =="
 echo "Base URL : $BASE"
-echo "Endpoint : $BASE/v1/text-to-speech/<voice_id>   (header: xi-api-key: <key>)"
+echo "Endpoint : $BASE/tts   (header: Authorization: Bearer <key>)"
 echo "API key  : $(grep DHUN_API_KEY $ENVF | cut -d= -f2)"
 echo "Logs     : journalctl -u dhun-voices -f"

@@ -13,24 +13,17 @@ a paid TTS service. Nothing on zapplink.in changes.
 - First run downloads the ~90 MB model once.
 
 ## 2. Endpoint agents call
-    POST http://HOST:8787/v1/text-to-speech/<voice_id>
-    headers: xi-api-key: <DHUN_API_KEY>   (or Authorization: Bearer <key>), content-type: application/json
-    body:    { "text": "...", "voice_settings": { "speed": 1.0 } }
-    reply:   audio/mpeg  (header x-dhun-voice = the voice actually used)
-    GET  /v1/voices      -> list of voices
-    GET  /health         -> { ok: true }
+    POST http://HOST:8787/tts
+    headers: Authorization: Bearer <DHUN_API_KEY>, content-type: application/json
+    body:    { "text": "...", "voice": "af_sarah", "speed": 1.0, "format": "mp3" }
+    reply:   audio/mpeg (or audio/wav if format is omitted / ffmpeg missing)
+    GET  /voices   -> list of voices      GET /health -> { ok: true }
 
-`<voice_id>` resolution:
-1. One of our ids (`am_michael`, `hf_alpha`, ...; see `node dhun-tts.mjs --list`) is used as-is.
-2. An id listed in `cli/voice-map.json` is mapped to the voice you choose (put your agents' old voice ids there).
-3. Anything else is picked automatically from the text: Devanagari -> Hindi voice, otherwise English.
-   Add `?gender=male` or `?gender=female` to steer it. Defaults: `DHUN_DEFAULT_EN`, `DHUN_DEFAULT_HI`.
-
-Requests are processed one at a time (CPU bound); a ~30 s voice-over takes a few seconds on a normal PC.
+Voice ids are ours (`af_sarah`, `am_michael`, `hf_beta`, ... see `node dhun-tts.mjs --list`). Unknown ids are mapped through
+`cli/voice-map.json` or picked from the text (Devanagari -> Hindi voice, otherwise English). Requests run one at a time.
 
 ## 3. Switch an agent over
-Change only three things in the agent's TTS step: the URL (`http://HOST:8787/v1/text-to-speech/<voice_id>`),
-the key (`DHUN_API_KEY`) and the voice id (or add it to `voice-map.json`). The response is an MP3 file.
+Use only this server for voice-over: URL `http://HOST:8787/tts`, key `DHUN_API_KEY`, voice id of your choice. The response is an MP3 file.
 
 Agents that can run shell commands can also skip the server:
     node voices/cli/dhun-tts.mjs "script text" --voice hm_omega -o voiceover.wav
