@@ -85,7 +85,8 @@ def main():
         vf = f"tpad=stop_mode=clone:stop_duration={extra:.2f}" if extra > 0 else "null"
         subprocess.run([FF, "-y", "-loglevel", "error", "-i", a.video, "-i", mp3,
                         "-filter_complex", f"[0:v]{vf}[v];[1:a]apad[a]", "-map", "[v]", "-map", "[a]",
-                        "-t", f"{max(vd, d + 0.3):.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-t", f"{max(vd, d + 0.3):.2f}", "-c:v", "libx264", "-preset", "veryfast", "-threads", "1", "-crf", "26", "-pix_fmt", "yuv420p",  # low memory: sandboxes have ~1 GB
+                        
                         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", a.out], check=True)
     print("wrote", a.out, f"({duration(a.out):.1f}s)")
 
