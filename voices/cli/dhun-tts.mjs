@@ -52,7 +52,9 @@ function getTTS() {
 // (apt install espeak-ng | brew install espeak-ng). English voices need nothing extra.
 function hindiPhonemes(text) {
   // Phonemize clause by clause and keep the punctuation, so Kokoro gets natural pauses (rhythm).
-  const parts = text.replace(/\s+/g, " ").split(/([,;:।.!?])/);
+  // Default = original behaviour (no extra pauses). Set DHUN_HINDI_PAUSES=1 to keep punctuation as pauses.
+  const keepPause = process.env.DHUN_HINDI_PAUSES === "1";
+  const parts = keepPause ? text.replace(/\s+/g, " ").split(/([,;:।.!?])/) : [text.replace(/\s+/g, " ")];
   const out = [];
   for (const part of parts) {
     if (!part.trim()) continue;
