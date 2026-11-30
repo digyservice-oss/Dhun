@@ -32,3 +32,5 @@ Engine and all 24 voices come from Kokoro-82M, released under **Apache-2.0**, wh
 (YouTube, LinkedIn, Facebook, client work) with no limits or fees. Keep the Apache-2.0 notice when redistributing the code.
 Hindi: voices `hf_alpha, hf_beta, hm_omega, hm_psi`; the CLI/API needs `espeak-ng` installed for Hindi text.
 In the web page, Hindi HD talks to the local API (`node voices/cli/dhun-tts.mjs --serve`); "Instant" mode covers Hindi in the browser without it.
+
+Designed by @Digy Service.
