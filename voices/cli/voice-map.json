@@ -1,0 +1,5 @@
+{
+  "_comment": "Map your OLD voice ids (any string your agents already send) to a voice from `node dhun-tts.mjs --list`. Unmapped unknown ids are auto-picked by script: Devanagari -> Hindi voice, otherwise English.",
+  "OLD_MALE_VOICE_ID": "am_michael",
+  "OLD_FEMALE_VOICE_ID": "af_heart"
+}
