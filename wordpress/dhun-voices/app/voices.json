@@ -274,7 +274,8 @@
         "pro",
         "narrator",
         "hindi"
-      ]
+      ],
+      "speed": 0.95
     },
     {
       "id": "hf_beta",
@@ -287,7 +288,8 @@
       "tags": [
         "warm",
         "hindi"
-      ]
+      ],
+      "speed": 0.95
     },
     {
       "id": "hm_omega",
@@ -300,7 +302,8 @@
       "tags": [
         "motivational",
         "hindi"
-      ]
+      ],
+      "speed": 0.95
     },
     {
       "id": "hm_psi",
@@ -308,13 +311,17 @@
       "gender": "M",
       "accent": "HI",
       "lang": "hi",
-      "tone": "Calm Hindi Narrator",
-      "use": "Hindi news, long reads",
+      "tone": "Soft Hindi Narrator",
+      "use": "Hindi news, calm long reads",
       "tags": [
-        "news",
+        "soft",
+        "calm",
         "hindi"
-      ]
+      ],
+      "speed": 0.88,
+      "soft": true
     }
   ],
-  "sampleTextHi": "नमस्ते दोस्तों! यह मेरी आवाज़ है। मैं कहानियाँ सुना सकती हूँ, ख़बरें पढ़ सकती हूँ, और आपके विचारों को आवाज़ दे सकती हूँ।"
+  "sampleTextHi": "नमस्ते दोस्तों! यह मेरी आवाज़ है। मैं कहानियाँ सुना सकती हूँ, समाचार बता सकती हूँ, और आपके विचारों को आवाज़ दे सकती हूँ।",
+  "sampleTextHiMale": "नमस्ते दोस्तों! यह मेरी आवाज़ है। मैं कहानियाँ सुना सकता हूँ, समाचार बता सकता हूँ, और आपके विचारों को आवाज़ दे सकता हूँ।"
 }

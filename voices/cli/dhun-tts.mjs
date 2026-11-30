@@ -51,12 +51,28 @@ function getTTS() {
 // Hindi voices (hf_*, hm_*) need Hindi phonemes from the system `espeak-ng` binary
 // (apt install espeak-ng | brew install espeak-ng). English voices need nothing extra.
 function hindiPhonemes(text) {
-  try {
-    return execFileSync("espeak-ng", ["-v", "hi", "-q", "--ipa", "--sep=", text], { encoding: "utf8" })
-      .replace(/\s*\n\s*/g, " ").replace(/\u200d/g, "").trim();
-  } catch {
-    throw new Error("Hindi voices need espeak-ng installed (apt install espeak-ng / brew install espeak-ng)");
+  // Phonemize clause by clause and keep the punctuation, so Kokoro gets natural pauses (rhythm).
+  const parts = text.replace(/\s+/g, " ").split(/([,;:।.!?])/);
+  const out = [];
+  for (const part of parts) {
+    if (!part.trim()) continue;
+    if (/^[,;:।.!?]$/.test(part)) { out.push(part === "।" ? "." : part); continue; }
+    try {
+      out.push(execFileSync("espeak-ng", ["-v", "hi", "-q", "--ipa", "--sep=", part], { encoding: "utf8" })
+        .replace(/\s*\n\s*/g, " ").replace(/\u200d/g, "").trim());
+    } catch {
+      throw new Error("Hindi voices need espeak-ng installed (apt install espeak-ng / brew install espeak-ng)");
+    }
   }
+  return out.join(" ").replace(/\s+([,;:.!?])/g, "$1");
+}
+// Softer, warmer timbre: two cascaded one-pole low-pass filters + slightly lower level.
+function soften(f32, rate, fc = 4200, gain = 0.88) {
+  const a = 1 - Math.exp((-2 * Math.PI * fc) / rate);
+  const out = new Float32Array(f32.length);
+  let y1 = 0, y2 = 0;
+  for (let i = 0; i < f32.length; i++) { y1 += a * (f32[i] - y1); y2 += a * (y1 - y2); out[i] = y2 * gain; }
+  return out;
 }
 const chunk = (t, max = 220) => {
   const parts = t.replace(/\s+/g, " ").match(/[^.!?।\n]+[.!?।]*\s*/g) || [t];
@@ -79,16 +95,18 @@ async function speak(text, voice = "af_heart", speed = 1) {
   if (!ids.has(voice)) throw new Error(`unknown voice "${voice}". Run --list`);
   const sp = Math.min(2, Math.max(0.5, Number(speed) || 1));
   const tts = await getTTS();
-  if (catalog.voices.find((v) => v.id === voice).lang === "hi") {
+  const meta = catalog.voices.find((v) => v.id === voice);
+  if (meta.lang === "hi") {
+    const hs = sp * (meta.speed || 1); // per-voice base pace (Hindi reads a bit fast by default)
     const pieces = []; let rate = 24000, n = 0;
     for (const c of chunk(text)) {
       const { input_ids } = tts.tokenizer(hindiPhonemes(c), { truncation: true });
-      const a = await tts.generate_from_ids(input_ids, { voice, speed: sp });
+      const a = await tts.generate_from_ids(input_ids, { voice, speed: hs });
       pieces.push(a.audio); rate = a.sampling_rate; n += a.audio.length;
     }
     const all = new Float32Array(n); let o = 0;
     for (const p of pieces) { all.set(p, o); o += p.length; }
-    return wav16(all, rate);
+    return wav16(meta.soft ? soften(all, rate) : all, rate);
   }
   const audio = await tts.generate(text, { voice, speed: sp });
   return Buffer.from(await audio.toBlob().arrayBuffer());
