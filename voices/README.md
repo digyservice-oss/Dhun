@@ -1,6 +1,6 @@
 # Dhun Voices
 
-20 handpicked, **free & open-source** text-to-speech voices in different tones
+24 handpicked (20 English + 4 Hindi), **free & open-source** text-to-speech voices in different tones
 (narrator, news, calm, motivational, cinematic…). Web page + CLI + local HTTP API.
 Engine: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0). Text never leaves your device.
 
@@ -22,7 +22,13 @@ Behind a proxy: run with `NODE_USE_ENV_PROXY=1` (Node ≥ 22.21).
 
 ## Files
 - `docs/voices.json` – the 20 voices (single source of truth for web + CLI)
-- `docs/samples/` – pre-rendered 6s previews (mp3)
+- `docs/samples/` – pre-rendered previews (mp3)
 - `cli/dhun-tts.mjs` – CLI + HTTP API
 
 License: Apache-2.0.
+
+## Commercial use
+Engine and all 24 voices come from Kokoro-82M, released under **Apache-2.0**, which allows commercial use
+(YouTube, LinkedIn, Facebook, client work) with no limits or fees. Keep the Apache-2.0 notice when redistributing the code.
+Hindi: voices `hf_alpha, hf_beta, hm_omega, hm_psi`; the CLI/API needs `espeak-ng` installed for Hindi text.
+In the web page, Hindi HD talks to the local API (`node voices/cli/dhun-tts.mjs --serve`); "Instant" mode covers Hindi in the browser without it.

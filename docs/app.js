@@ -9,6 +9,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 
+const LOCAL_API = "http://localhost:8787";
 const state = { voices: [], sampleText: "", voice: null, engine: "hd", filter: "all", tts: null, loading: null, blobUrl: null };
 
 /* ---------- helpers ---------- */
@@ -21,7 +22,7 @@ const groupOf = (v) => {
   return "story";
 };
 const FILTERS = [
-  ["all", "All 20"], ["F", "Female"], ["M", "Male"], ["US", "US accent"], ["UK", "UK accent"],
+  ["all", "All"], ["F", "Female"], ["M", "Male"], ["US", "US accent"], ["UK", "UK accent"], ["HI", "Hindi"],
   ["story", "Narration"], ["pro", "Professional"], ["energetic", "Energetic"], ["calm", "Calm & warm"],
 ];
 const matches = (v, f) => f === "all" || v.gender === f || v.accent === f || v.group === f;
@@ -118,14 +119,14 @@ function renderGrid() {
     const playBtn = el("button", { className: "play", textContent: "▶", type: "button", ariaLabel: `Play ${v.name} sample` });
     playBtn.onclick = () => {
       if (state.playingCard === card && !audio.paused) return audio.pause();
-      play(`samples/${v.id}.mp3`, `${v.name} – ${v.tone}`, "Sample", { card });
+      play(`samples/${v.id}.mp3`, `${v.name} – ${v.tone}`, v.lang === "hi" ? "नमूना · Sample" : "Sample", { card });
     };
     const useBtn = el("button", { className: "btn ghost sm", textContent: "Use this voice", type: "button" });
     useBtn.onclick = () => { selectVoice(v.id); $("#studio").scrollIntoView({ behavior: "smooth" }); $("#text").focus({ preventScroll: true }); };
     card.append(
       el("div", { className: "card-top" }, avatar(v), el("div", {}, el("h3", { textContent: v.name }), el("div", { className: "tone", textContent: v.tone }))),
       el("p", { className: "use-for", textContent: v.use }),
-      el("div", { className: "meta" }, el("span", { textContent: v.gender === "F" ? "Female" : "Male" }), el("span", { textContent: v.accent })),
+      el("div", { className: "meta" }, el("span", { textContent: v.gender === "F" ? "Female" : "Male" }), el("span", { textContent: v.accent === "HI" ? "Hindi" : v.accent })),
       el("div", { className: "card-actions" }, playBtn, el("div", { className: "bars" }, ...Array.from({ length: 5 }, () => el("b"))), useBtn),
     );
     return card;
@@ -136,14 +137,14 @@ function selectVoice(id) {
   state.voice = state.voices.find((v) => v.id === id) || state.voices[0];
   const v = state.voice;
   $("#pickName").textContent = v.name;
-  $("#pickTone").textContent = `${v.tone} · ${v.gender === "F" ? "Female" : "Male"} · ${v.accent}`;
+  $("#pickTone").textContent = `${v.tone} · ${v.gender === "F" ? "Female" : "Male"} · ${v.accent === "HI" ? "Hindi" : v.accent}`;
   $("#pickAvatar").replaceWith(Object.assign(avatar(v), { id: "pickAvatar" }));
   safe(() => localStorage.setItem("dhun.voice", v.id));
   renderCode();
 }
 function renderPicker() {
   $("#pickerList").replaceChildren(...state.voices.map((v) => {
-    const b = el("button", { className: "pi" + (v.id === state.voice.id ? " on" : ""), type: "button" }, avatar(v), el("span", { className: "grow" }, el("b", { textContent: v.name }), el("small", { textContent: `${v.tone} · ${v.gender === "F" ? "F" : "M"} · ${v.accent}` })));
+    const b = el("button", { className: "pi" + (v.id === state.voice.id ? " on" : ""), type: "button" }, avatar(v), el("span", { className: "grow" }, el("b", { textContent: v.name }), el("small", { textContent: `${v.tone} · ${v.gender === "F" ? "F" : "M"} · ${v.accent === "HI" ? "Hindi" : v.accent}` })));
     b.onclick = () => { selectVoice(v.id); $("#picker").hidden = true; };
     return b;
   }));
@@ -236,7 +237,23 @@ function toWav(float32, rate) {
   float32.forEach((s, i) => dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
   return new Blob([buf], { type: "audio/wav" });
 }
+async function generateHindi() {
+  setStatus("Hindi HD runs on your local Dhun server (node dhun-tts.mjs --serve)…");
+  let res;
+  try {
+    res = await fetch(`${LOCAL_API}/tts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.value, voice: state.voice.id, speed: Number($("#speed").value) }) });
+  } catch {
+    throw new Error("local");
+  }
+  if (!res.ok) throw new Error("local");
+  const blob = await res.blob();
+  if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+  state.blobUrl = URL.createObjectURL(blob);
+  play(state.blobUrl, `${state.voice.name} – ${state.voice.tone}`, text.value.slice(0, 60), { download: `dhun-${state.voice.id}.wav` });
+  setStatus("Done. Use the bar below to play or download.");
+}
 async function generateHD() {
+  if (state.voice.lang === "hi") return generateHindi();
   const tts = await loadModel();
   const chunks = chunkText(text.value);
   const pieces = []; let rate = 24000, total = 0;
@@ -262,19 +279,25 @@ $("#gen").addEventListener("click", async () => {
   const btn = $("#gen");
   btn.disabled = true; $(".spin", btn).hidden = false; $("#genLabel").textContent = "Working…";
   try { await generateHD(); }
-  catch (e) { console.error(e); setStatus("HD voice failed to load (needs internet once). You can use Instant mode meanwhile."); }
+  catch (e) {
+    console.error(e);
+    setStatus(e.message === "local"
+      ? "Hindi HD needs the local server: run `node voices/cli/dhun-tts.mjs --serve` (see “Use it anywhere”). Or switch to Instant mode for Hindi right now."
+      : "HD voice failed to load (needs internet once). You can use Instant mode meanwhile.");
+  }
   finally { btn.disabled = false; $(".spin", btn).hidden = true; $("#genLabel").textContent = "Generate speech"; setProgress(null); }
 });
 
 /* ---------- use anywhere ---------- */
 const TABS = {
   Terminal: {
-    note: "Needs Node 18+. First run downloads the model (~90 MB) and caches it. Fully offline after that.",
+    note: "Needs Node 18+. Hindi voices also need espeak-ng (apt install espeak-ng / brew install espeak-ng). First run downloads the model (~90 MB) and caches it. Fully offline after that.",
     code: (v) => `git clone https://github.com/digyservice-oss/Dhun && cd Dhun/voices/cli
 npm install
 
 node dhun-tts.mjs "Hello from Dhun" --voice ${v} -o hello.wav
 node dhun-tts.mjs --list                       # all 20 voices
+node dhun-tts.mjs "नमस्ते दोस्तों" --voice hf_alpha -o hindi.wav   # Hindi
 echo "read this aloud" | node dhun-tts.mjs --voice ${v}`,
   },
   "HTTP API": {

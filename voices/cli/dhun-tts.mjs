@@ -7,6 +7,7 @@
 //   echo "text from stdin" | node dhun-tts.mjs --voice af_heart -o out.wav
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +35,7 @@ Voices: ${[...ids].join(", ")}`);
 }
 
 if (has("--list")) {
-  for (const v of catalog.voices) console.log(`${v.id.padEnd(12)} ${v.gender} ${v.accent}  ${v.tone.padEnd(24)} ${v.use}`);
+  for (const v of catalog.voices) console.log(`${v.id.padEnd(12)} ${v.gender} ${v.accent.padEnd(2)}  ${v.tone.padEnd(24)} ${v.use}`);
   process.exit(0);
 }
 
@@ -47,11 +48,49 @@ function getTTS() {
   return ttsPromise;
 }
 
+// Hindi voices (hf_*, hm_*) need Hindi phonemes from the system `espeak-ng` binary
+// (apt install espeak-ng | brew install espeak-ng). English voices need nothing extra.
+function hindiPhonemes(text) {
+  try {
+    return execFileSync("espeak-ng", ["-v", "hi", "-q", "--ipa", "--sep=", text], { encoding: "utf8" })
+      .replace(/\s*\n\s*/g, " ").replace(/\u200d/g, "").trim();
+  } catch {
+    throw new Error("Hindi voices need espeak-ng installed (apt install espeak-ng / brew install espeak-ng)");
+  }
+}
+const chunk = (t, max = 220) => {
+  const parts = t.replace(/\s+/g, " ").match(/[^.!?।\n]+[.!?।]*\s*/g) || [t];
+  const out = []; let cur = "";
+  for (const p of parts) { if ((cur + p).length > max && cur) { out.push(cur.trim()); cur = ""; } cur += p; }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+};
+function wav16(f32, rate) {
+  const b = Buffer.alloc(44 + f32.length * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + f32.length * 2, 4); b.write("WAVEfmt ", 8);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(f32.length * 2, 40);
+  f32.forEach((x, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x)) * 32767), 44 + i * 2));
+  return b;
+}
+
 async function speak(text, voice = "af_heart", speed = 1) {
   if (!text?.trim()) throw new Error("text is empty");
   if (!ids.has(voice)) throw new Error(`unknown voice "${voice}". Run --list`);
+  const sp = Math.min(2, Math.max(0.5, Number(speed) || 1));
   const tts = await getTTS();
-  const audio = await tts.generate(text, { voice, speed: Math.min(2, Math.max(0.5, Number(speed) || 1)) });
+  if (catalog.voices.find((v) => v.id === voice).lang === "hi") {
+    const pieces = []; let rate = 24000, n = 0;
+    for (const c of chunk(text)) {
+      const { input_ids } = tts.tokenizer(hindiPhonemes(c), { truncation: true });
+      const a = await tts.generate_from_ids(input_ids, { voice, speed: sp });
+      pieces.push(a.audio); rate = a.sampling_rate; n += a.audio.length;
+    }
+    const all = new Float32Array(n); let o = 0;
+    for (const p of pieces) { all.set(p, o); o += p.length; }
+    return wav16(all, rate);
+  }
+  const audio = await tts.generate(text, { voice, speed: sp });
   return Buffer.from(await audio.toBlob().arrayBuffer());
 }
 
