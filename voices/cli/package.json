@@ -1,0 +1,9 @@
+{
+  "name": "dhun-voices",
+  "version": "1.0.0",
+  "description": "Dhun Voices - 20 free open-source text-to-speech voices (CLI + local HTTP API)",
+  "type": "module",
+  "bin": { "dhun-tts": "./dhun-tts.mjs" },
+  "license": "Apache-2.0",
+  "dependencies": { "kokoro-js": "1.2.1" }
+}
